@@ -44,6 +44,6 @@ ENV R_LIBS_USER=/tmp/rtmpdir
 ENV DOWNLOAD_STATIC_LIBV8=0
 
 RUN \
-    MAKEFLAGS=-j$(nproc) Rscript -e "install.packages(c('pkgdown', 'knitr'), repos = 'https://mirror.las.iastate.edu/CRAN/', Ncpus = parallel::detectCores())"
+    MAKEFLAGS=-j$(nproc) Rscript -e "install.packages(c('pkgdown', 'knitr'), repos = 'https://cloud.r-project.org', Ncpus = parallel::detectCores())"
 
 ENTRYPOINT ["/scripts/entrypoint.sh"]
