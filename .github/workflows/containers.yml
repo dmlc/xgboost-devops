@@ -36,7 +36,6 @@ jobs:
           - xgb-ci.cpu_build_r_doc
           - xgb-ci.gpu
           - xgb-ci.gpu_cuda12
-          - xgb-ci.gpu_build_r_rockylinux8
           - xgb-ci.gpu_build_rockylinux8
           - xgb-ci.gpu_build_cuda12_rockylinux8
           - xgb-ci.jvm
@@ -57,6 +56,8 @@ jobs:
             runner: linux-arm64-cpu
           - image_repo: xgb-ci.gpu_cuda12_aarch64
             runner: linux-arm64-cpu
+          - image_repo: xgb-ci.gpu_build_r_rockylinux8
+            runner: linux-amd64-cpu-large
     steps:
       # Restart Docker daemon so that it recognizes the ephemeral disks
       - run: sudo systemctl restart docker
