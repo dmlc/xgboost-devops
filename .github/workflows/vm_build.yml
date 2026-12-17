@@ -1,0 +1,39 @@
+name: Build VM images (AMI)
+
+on:
+  workflow_dispatch:
+    inputs:
+      upstream_repository:
+        required: false
+        type: string
+      upstream_job:
+        required: false
+        type: string
+  schedule:
+    - cron: "0 7 * * 1"  # Run once weekly
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  AWS_DEFAULT_REGION: "us-west-2"
+
+jobs:
+  build-ami:
+    name: Build VM image ${{ matrix.vm_image }}
+    runs-on:
+      - runs-on
+      - runner=linux-amd64-cpu-tiny
+      - run-id=${{ github.run_id }}
+      - tag=build-vm-images
+      - env=production
+    if: github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        vm_image: [linux-amd64, linux-arm64]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build VM image ${{ matrix.vm_image }}
+        run: bash vm_images/build_ami.sh ${{ matrix.vm_image }}
