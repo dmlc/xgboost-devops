@@ -59,10 +59,6 @@ jobs:
           - image_repo: xgb-ci.gpu_build_r_rockylinux8
             runner: linux-amd64-cpu-large
     steps:
-      # Restart Docker daemon so that it recognizes the ephemeral disks
-      - run: sudo systemctl restart docker
       - uses: actions/checkout@v7
-        with:
-          submodules: "true"
       - name: Build ${{ matrix.image_repo }}
         run: bash containers/docker_build.sh ${{ matrix.image_repo }}
