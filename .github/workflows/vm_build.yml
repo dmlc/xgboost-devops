@@ -27,7 +27,7 @@ jobs:
     name: Build VM image ${{ matrix.vm_image }}
     runs-on:
       - runs-on
-      - runner=linux-amd64-cpu
+      - runner=linux-amd64-cpu-tiny
       - run-id=${{ github.run_id }}
       - tag=build-vm-images
       - env=production
