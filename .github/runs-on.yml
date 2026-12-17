@@ -8,6 +8,11 @@ images:
     name: "xgboost-ci-runs-on-linux-amd64-*"
 
 runners:
+  linux-amd64-cpu-tiny:
+    cpu: 1
+    family: ["c7i-flex", "c7i", "c7a", "c5", "c5a"]
+    image: linux-amd64
+    spot: "false"
   linux-amd64-cpu:
     cpu: 4
     family: ["c7i-flex", "c7i", "c7a", "c5", "c5a"]
