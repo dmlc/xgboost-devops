@@ -9,8 +9,9 @@ images:
 
 runners:
   linux-amd64-cpu-tiny:
-    cpu: 1
-    family: ["c7i-flex", "c7i", "c7a", "c5", "c5a"]
+    cpu: [1, 2]
+    ram: 1
+    family: ["t3", "t3a", "t8i"]
     image: linux-amd64
     spot: "false"
   linux-amd64-cpu:
