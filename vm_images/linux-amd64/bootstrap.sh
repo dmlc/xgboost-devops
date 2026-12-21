@@ -48,7 +48,7 @@ sudo ./aws/install
 rm -rf ./aws/ ./awscliv2.zip
 
 ## Install jq and yq
-sudo apt update && sudo apt install jq
+sudo apt update && sudo apt install -y jq
 mkdir yq/
 pushd yq/
 wget -nv https://github.com/mikefarah/yq/releases/download/v4.44.3/yq_linux_amd64.tar.gz -O - | \
