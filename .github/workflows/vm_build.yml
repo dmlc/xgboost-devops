@@ -43,6 +43,7 @@ jobs:
   prune-old-ami:
     name: Prune VM images older than 30 days
     if: github.ref == 'refs/heads/main'
+    needs: build-ami
     runs-on:
       - runs-on
       - runner=linux-amd64-cpu-tiny
