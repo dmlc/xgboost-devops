@@ -7,6 +7,14 @@ packer {
   }
 }
 
+variable "ami_tags" {
+  description = "Additional AMI tags"
+  type        = map(string)
+  default = {
+    NeedsAutomatedCleanup = "true"
+  }
+}
+
 locals {
   ami_name_prefix = "xgboost-ci"
   image_name      = "RunsOn worker with Ubuntu 24.04 ARM64 + CUDA driver 580"
@@ -53,10 +61,10 @@ source "amazon-ebs" "runs-on-linux-arm64" {
     Name      = "${local.image_name}"
     BuildTime = "${local.timestamp}"
   }
-  tags = {
+  tags = merge({
     Name      = "${local.image_name}"
     BuildTime = "${local.timestamp}"
-  }
+  }, var.ami_tags)
 }
 
 build {
