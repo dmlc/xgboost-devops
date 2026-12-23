@@ -9,7 +9,7 @@ sudo apt-get install -y cmake git build-essential wget ca-certificates curl unzi
 ## Install Python3
 sudo apt-get update
 sudo apt-get install -y python3 python3-pip python3-venv
-sudo pip3 install --break-system-packages 'pip>=23' 'wheel>=0.42' pydistcheck boto3
+sudo pip3 install --break-system-packages 'pip>=23' 'wheel>=0.42' pydistcheck 'boto3>=1.45'
 
 ## Install Docker
 # Add Docker's official GPG key:
