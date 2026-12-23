@@ -30,7 +30,6 @@ jobs:
       - run-id=${{ github.run_id }}
       - tag=build-vm-images
       - env=production
-    if: github.ref == 'refs/heads/main'
     strategy:
       fail-fast: false
       matrix:
@@ -42,7 +41,6 @@ jobs:
 
   prune-old-ami:
     name: Prune VM images older than 30 days
-    if: github.ref == 'refs/heads/main'
     needs: build-ami
     runs-on:
       - runs-on

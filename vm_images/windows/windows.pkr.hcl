@@ -11,6 +11,12 @@ packer {
   }
 }
 
+variable "build_subnet_id" {
+  description = "Subnet selected by build_ami.sh for availability zone failover"
+  type        = string
+  default     = null
+}
+
 locals {
   ami_name_prefix = "xgboost-ci"
   image_name      = "RunsOn worker with Windows Server 2022 + ssh + CUDA driver"
@@ -37,6 +43,7 @@ source "amazon-ebs" "runs-on-windows" {
   ami_regions                 = ["${local.region}"]
   ami_virtualization_type     = "hvm"
   associate_public_ip_address = true
+  subnet_id                   = var.build_subnet_id
   communicator                = "ssh"
   instance_type               = "g4dn.xlarge"
   region                      = "${local.region}"
