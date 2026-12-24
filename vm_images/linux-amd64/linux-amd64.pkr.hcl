@@ -7,6 +7,12 @@ packer {
   }
 }
 
+variable "build_tags" {
+  description = "Tags identifying temporary Packer resources for CI cleanup"
+  type        = map(string)
+  default     = {}
+}
+
 variable "build_subnet_id" {
   description = "Subnet selected by build_ami.sh for availability zone failover"
   type        = string
@@ -47,6 +53,8 @@ source "amazon-ebs" "runs-on-linux-amd64" {
   ami_virtualization_type     = "hvm"
   associate_public_ip_address = true
   subnet_id                   = var.build_subnet_id
+  run_tags                    = var.build_tags
+  skip_ami_run_tags           = true
   communicator                = "ssh"
   instance_type               = "g4dn.xlarge"
   region                      = "${local.region}"
