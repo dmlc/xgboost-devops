@@ -28,6 +28,13 @@ packer init .
 ## Attempt to secure an EC2 instance in any of the 4 Availability Zones
 
 REGION="us-west-2"
+# Fetch instance type from the Packer template
+INSTANCE_TYPE=$(sed -nE 's/^[[:space:]]*instance_type[[:space:]]*=[[:space:]]*"([^"]+)"[[:space:]]*(#.*)?$/\1/p' ./*.pkr.hcl)
+if [[ ! "${INSTANCE_TYPE}" =~ ^[a-z0-9-]+\.[a-z0-9]+$ ]]; then
+  echo "Expected one literal instance_type in the Packer template" >&2
+  exit 1
+fi
+
 VPC_ID=$(aws ec2 describe-vpcs --region "${REGION}" \
   --filters Name=is-default,Values=true \
   --query 'Vpcs[0].VpcId' --output text)
@@ -40,6 +47,17 @@ BUILD_LOG=$(mktemp)
 trap 'rm -f -- "${BUILD_LOG}"' EXIT
 
 for AVAILABILITY_ZONE in us-west-2a us-west-2b us-west-2c us-west-2d; do
+  # Check if the given availability zone (AZ) offers the instance type requested
+  OFFERED_INSTANCE_TYPE=$(aws ec2 describe-instance-type-offerings --region "${REGION}" \
+    --location-type availability-zone \
+    --filters "Name=instance-type,Values=${INSTANCE_TYPE}" \
+      "Name=location,Values=${AVAILABILITY_ZONE}" \
+    --query 'InstanceTypeOfferings[0].InstanceType' --output text)
+  if [[ -z "${OFFERED_INSTANCE_TYPE}" || "${OFFERED_INSTANCE_TYPE}" == "None" ]]; then
+    echo "${INSTANCE_TYPE} is not offered in ${AVAILABILITY_ZONE}; skipping" >&2
+    continue
+  fi
+
   SUBNET_ID=$(aws ec2 describe-subnets --region "${REGION}" \
     --filters "Name=vpc-id,Values=${VPC_ID}" \
       "Name=availability-zone,Values=${AVAILABILITY_ZONE}" \
