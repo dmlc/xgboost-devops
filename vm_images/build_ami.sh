@@ -62,9 +62,9 @@ for AVAILABILITY_ZONE in us-west-2a us-west-2b us-west-2c us-west-2d; do
     --filters "Name=vpc-id,Values=${VPC_ID}" \
       "Name=availability-zone,Values=${AVAILABILITY_ZONE}" \
       Name=state,Values=available \
-    --query 'Subnets[0].SubnetId' --output text)
+    --query 'Subnets[?AvailableIpAddressCount > `0`] | [0].SubnetId' --output text)
   if [[ -z "${SUBNET_ID}" || "${SUBNET_ID}" == "None" ]]; then
-    echo "No subnet in ${AVAILABILITY_ZONE}; skipping" >&2
+    echo "No subnet with available IP addresses in ${AVAILABILITY_ZONE}; skipping" >&2
     continue
   fi
 
