@@ -1,0 +1,57 @@
+name: Clean up Packer build instances
+
+# We create a separate YAML file for the cleanup pipeline, so that the cleanup happens
+# even when the main pipeline is interrupted or cancelled in the middle.
+on:
+  push:
+    branches:
+      - stop_resource_leak
+  # Allow selecting a branch and a completed build explicitly for cleanup tests.
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: "Run ID of the completed AMI build to clean up"
+        required: true
+        type: string
+      build_run_attempt:
+        description: "Attempt number of the completed AMI build"
+        required: true
+        type: string
+        default: "1"
+  workflow_run:
+    workflows: ["Build VM images (AMI)"]
+    types: [completed]
+    branches: [main, stop_resource_leak]
+
+permissions:
+  contents: read
+
+jobs:
+  cleanup:
+    if: >-
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.head_repository.full_name == github.repository) ||
+      (github.event_name == 'workflow_dispatch' &&
+       (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/stop_resource_leak'))
+    timeout-minutes: 10
+    runs-on:
+      - runs-on
+      - runner=linux-amd64-cpu-tiny
+      - run-id=${{ github.run_id }}
+      - tag=build-vm-images
+      - env=production
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Terminate instances left by the completed build attempt
+        env:
+          AWS_DEFAULT_REGION: us-west-2
+          BUILD_RUN_ID: ${{ github.event.workflow_run.id || inputs.build_run_id }}
+          BUILD_RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt || inputs.build_run_attempt }}
+        # Repeat discovery to allow for EC2 eventual consistency after cancellation.
+        run: >-
+          python3 vm_images/cleanup_build_instances.py
+          --region "$AWS_DEFAULT_REGION" --repository "$GITHUB_REPOSITORY"
+          --run-id "$BUILD_RUN_ID" --run-attempt "$BUILD_RUN_ATTEMPT"
+          --passes 3 --execute
