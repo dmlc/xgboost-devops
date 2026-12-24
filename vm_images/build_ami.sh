@@ -44,7 +44,7 @@ for AVAILABILITY_ZONE in us-west-2a us-west-2b us-west-2c; do
   SUBNET_ID=$(aws ec2 describe-subnets --region "${REGION}" \
     --filters "Name=vpc-id,Values=${VPC_ID}" \
       "Name=availability-zone,Values=${AVAILABILITY_ZONE}" \
-      Name=default-for-az,Values=true Name=state,Values=available \
+      Name=state,Values=available \
     --query 'Subnets[0].SubnetId' --output text)
   if [[ -z "${SUBNET_ID}" || "${SUBNET_ID}" == "None" ]]; then
     echo "No default subnet in ${AVAILABILITY_ZONE}; skipping" >&2
