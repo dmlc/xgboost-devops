@@ -7,6 +7,12 @@ packer {
   }
 }
 
+variable "build_subnet_id" {
+  description = "Subnet selected by build_ami.sh for availability zone failover"
+  type        = string
+  default     = null
+}
+
 variable "ami_tags" {
   description = "Additional AMI tags"
   type        = map(string)
@@ -40,6 +46,7 @@ source "amazon-ebs" "runs-on-linux-arm64" {
   ami_regions                 = ["${local.region}"]
   ami_virtualization_type     = "hvm"
   associate_public_ip_address = true
+  subnet_id                   = var.build_subnet_id
   communicator                = "ssh"
   instance_type               = "g5g.xlarge"
   region                      = "${local.region}"
