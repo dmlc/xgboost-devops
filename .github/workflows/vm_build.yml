@@ -34,7 +34,7 @@ jobs:
       - run-id=${{ github.run_id }}
       - tag=build-vm-images
       - env=production
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/stop_resource_leak'
+    if: github.ref == 'refs/heads/main'
     strategy:
       fail-fast: false
       matrix:

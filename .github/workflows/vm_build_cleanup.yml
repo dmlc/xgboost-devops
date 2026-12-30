@@ -3,9 +3,6 @@ name: Clean up Packer build instances
 # We create a separate YAML file for the cleanup pipeline, so that the cleanup happens
 # even when the main pipeline is interrupted or cancelled in the middle.
 on:
-  push:
-    branches:
-      - stop_resource_leak
   # Allow selecting a branch and a completed build explicitly for cleanup tests.
   workflow_dispatch:
     inputs:
@@ -21,7 +18,7 @@ on:
   workflow_run:
     workflows: ["Build VM images (AMI)"]
     types: [completed]
-    branches: [main, stop_resource_leak]
+    branches: [main]
 
 permissions:
   contents: read
@@ -31,8 +28,7 @@ jobs:
     if: >-
       (github.event_name == 'workflow_run' &&
        github.event.workflow_run.head_repository.full_name == github.repository) ||
-      (github.event_name == 'workflow_dispatch' &&
-       (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/stop_resource_leak'))
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     timeout-minutes: 10
     runs-on:
       - runs-on
