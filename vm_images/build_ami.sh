@@ -24,9 +24,16 @@ IMAGE_DEF_DIR="$1"
 # Get the current IAM instance profile
 if [[ -v RUNS_ON_VERSION ]]
 then
-  TOKEN=$(curl -s -X PUT "http://169.254.169" -H "X-aws-ec2-metadata-token-ttl-seconds: 21600")
-  IAM_INSTANCE_PROFILE_ARN=$(curl -s -H "X-aws-ec2-metadata-token: $TOKEN" "http://169.254.169" | jq -r '.InstanceProfileArn')
+  TOKEN=$(curl -s -X PUT "http://169.254.169.254/latest/api/token" -H "X-aws-ec2-metadata-token-ttl-seconds: 21600")
+  IAM_INSTANCE_PROFILE_ARN=$(curl -f -s -H "X-aws-ec2-metadata-token: $TOKEN" "http://169.254.169.254/latest/meta-data/iam/info" | jq -r '.InstanceProfileArn')
   IAM_INSTANCE_PROFILE="${IAM_INSTANCE_PROFILE_ARN##*/}"
+else
+  # If run locally, IAM_INSTANCE_PROFILE must be provided explicitly.
+  if [[ ! -v IAM_INSTANCE_PROFILE ]]
+  then
+    echo "When the script is run locally, please set environment variable IAM_INSTANCE_PROFILE to specify the instance profile for the Packer builder."
+    exit 3
+  fi
 fi
 
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &> /dev/null && pwd)
