@@ -11,6 +11,12 @@ packer {
   }
 }
 
+variable "iam_instance_profile" {
+  type        = string
+  description = "EC2 instance profile with permission to pull from ECR."
+  default     = null
+}
+
 variable "build_tags" {
   description = "Tags identifying temporary Packer resources for CI cleanup"
   type        = map(string)

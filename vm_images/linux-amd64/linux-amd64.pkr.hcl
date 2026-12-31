@@ -9,7 +9,7 @@ packer {
 
 variable "iam_instance_profile" {
   type        = string
-  description = "EC2 instance profile with permission to pull xgb-ci.gpu from ECR."
+  description = "EC2 instance profile with permission to pull from ECR."
   validation {
     condition     = length(trimspace(var.iam_instance_profile)) > 0
     error_message = "An instance profile with ECR pull permissions is required."
