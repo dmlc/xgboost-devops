@@ -9,7 +9,7 @@ sudo apt-get install -y cmake git build-essential wget ca-certificates curl unzi
 ## Install Python3
 sudo apt-get update
 sudo apt-get install -y python3 python3-pip python3-venv
-sudo pip3 install --break-system-packages 'pip>=23' 'wheel>=0.42' pydistcheck
+sudo pip3 install --break-system-packages 'pip>=23' 'wheel>=0.42' pydistcheck 'boto3>=1.45'
 
 ## Install Docker
 # Add Docker's official GPG key:
@@ -53,10 +53,16 @@ sudo ./aws/install
 rm -rf ./aws/ ./awscliv2.zip
 
 ## Install jq and yq
-sudo apt update && sudo apt install jq
+sudo apt update && sudo apt install -y jq
 mkdir yq/
 pushd yq/
 wget -nv https://github.com/mikefarah/yq/releases/download/v4.44.3/yq_linux_arm64.tar.gz -O - | \
   tar xz && sudo mv ./yq_linux_arm64 /usr/bin/yq
 popd
 rm -rf yq/
+
+## Install Packer
+wget -O - https://apt.releases.hashicorp.com/gpg | sudo gpg --dearmor -o /usr/share/keyrings/hashicorp-archive-keyring.gpg
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com $(grep -oP '(?<=UBUNTU_CODENAME=).*' /etc/os-release || lsb_release -cs) main" | \
+  sudo tee /etc/apt/sources.list.d/hashicorp.list
+sudo apt-get update && sudo apt-get install -y packer

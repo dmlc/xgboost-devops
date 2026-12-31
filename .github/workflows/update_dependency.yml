@@ -18,10 +18,6 @@ on:
       commit-message:
         required: true
         type: string
-      checkout-submodules:
-        required: false
-        type: boolean
-        default: false
     secrets:
       TOKEN_GENERATOR_APP_ID:
         required: true
@@ -44,8 +40,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-        with:
-          submodules: ${{ inputs.checkout-submodules }}
       - name: Run updater
         run: |
           bash "${{ inputs.update-script }}"

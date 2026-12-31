@@ -7,6 +7,26 @@ packer {
   }
 }
 
+variable "build_tags" {
+  description = "Tags identifying temporary Packer resources for CI cleanup"
+  type        = map(string)
+  default     = {}
+}
+
+variable "build_subnet_id" {
+  description = "Subnet selected by build_ami.sh for availability zone failover"
+  type        = string
+  default     = null
+}
+
+variable "ami_tags" {
+  description = "Additional AMI tags"
+  type        = map(string)
+  default = {
+    NeedsAutomatedCleanup = "true"
+  }
+}
+
 locals {
   ami_name_prefix = "xgboost-ci"
   image_name      = "RunsOn worker with Ubuntu 24.04 ARM64 + CUDA driver 580"
@@ -32,6 +52,9 @@ source "amazon-ebs" "runs-on-linux-arm64" {
   ami_regions                 = ["${local.region}"]
   ami_virtualization_type     = "hvm"
   associate_public_ip_address = true
+  subnet_id                   = var.build_subnet_id
+  run_tags                    = var.build_tags
+  skip_ami_run_tags           = true
   communicator                = "ssh"
   instance_type               = "g5g.xlarge"
   region                      = "${local.region}"
@@ -53,10 +76,10 @@ source "amazon-ebs" "runs-on-linux-arm64" {
     Name      = "${local.image_name}"
     BuildTime = "${local.timestamp}"
   }
-  tags = {
+  tags = merge({
     Name      = "${local.image_name}"
     BuildTime = "${local.timestamp}"
-  }
+  }, var.ami_tags)
 }
 
 build {

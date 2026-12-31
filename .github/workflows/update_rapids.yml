@@ -23,5 +23,4 @@ jobs:
       branch: create-pull-request/update-rapids
       title: "[CI] Update RAPIDS to latest stable"
       commit-message: "[CI] Update RAPIDS to latest stable"
-      checkout-submodules: true
     secrets: inherit

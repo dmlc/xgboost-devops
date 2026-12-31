@@ -1,0 +1,69 @@
+name: Build VM images (AMI)
+
+on:
+  workflow_dispatch:
+    inputs:
+      upstream_repository:
+        required: false
+        type: string
+      upstream_job:
+        required: false
+        type: string
+  schedule:
+    - cron: "0 7 * * 1"  # Run once weekly
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  AWS_DEFAULT_REGION: "us-west-2"
+
+jobs:
+  build-ami:
+    name: Build VM image ${{ matrix.vm_image }}
+    env:
+      PKR_VAR_ami_tags: '{"NeedsAutomatedCleanup": "true"}'
+      PKR_VAR_build_tags: >-
+        {"PackerBuild": "true", "GitHubRepository": "${{ github.repository }}",
+        "GitHubRunId": "${{ github.run_id }}", "GitHubRunAttempt": "${{ github.run_attempt }}",
+        "PackerImage": "${{ matrix.vm_image }}"}
+    runs-on:
+      - runs-on
+      - runner=linux-amd64-cpu-tiny
+      - run-id=${{ github.run_id }}
+      - tag=build-vm-images
+      - env=production
+    if: github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        vm_image: [linux-amd64, linux-arm64]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build VM image ${{ matrix.vm_image }}
+        run: bash vm_images/build_ami.sh ${{ matrix.vm_image }}
+      - name: Terminate remaining Packer build instances
+        if: always()
+        env:
+          VM_IMAGE: ${{ matrix.vm_image }}
+        run: >-
+          python3 vm_images/cleanup_build_instances.py
+          --region "$AWS_DEFAULT_REGION" --repository "$GITHUB_REPOSITORY"
+          --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT"
+          --image "$VM_IMAGE" --execute
+
+  prune-old-ami:
+    name: Prune VM images older than 30 days
+    if: github.ref == 'refs/heads/main'
+    needs: build-ami
+    runs-on:
+      - runs-on
+      - runner=linux-amd64-cpu-tiny
+      - run-id=${{ github.run_id }}
+      - tag=build-vm-images
+      - env=production
+    steps:
+      - uses: actions/checkout@v7
+      - name: Delete expired tagged AMIs and their snapshots
+        run: python3 vm_images/cleanup_amis.py --region "$AWS_DEFAULT_REGION" --execute

@@ -1,16 +1,21 @@
-name: 'Setup sccache with GitHub Cache'
-description: 'Set up sccache using the rapidsai fork with GitHub Actions cache backend'
+name: 'Setup sccache with snapshot caching'
+description: 'Set up the rapidsai sccache fork with GitHub or RunsOn S3 cache snapshots'
 author: 'Jiaming Yuan'
 
 inputs:
   version:
     description: 'Version of sccache to install'
     required: false
-    default: 'v0.18.0-rapids.0'
+    default: 'v0.18.0-rapids.17'
   cache-key-prefix:
     description: 'Prefix for the cache key'
     required: false
     default: ${{ github.job }}
+
+  restore-only:
+    description: 'Restore existing compiler caches without saving a new snapshot'
+    required: false
+    default: 'false'
 
 runs:
   using: 'composite'
@@ -88,7 +93,9 @@ runs:
         # Download and extract
         cd /tmp
         if command -v curl &> /dev/null; then
-            curl -fsSL -o sccache-archive.tar.gz "${URL}"
+            # GitHub Releases occasionally returns HTTP 502; retry the download only.
+            curl -fsSL --retry 5 --retry-connrefused --retry-max-time 300 \
+                --connect-timeout 60 --max-time 180 -o sccache-archive.tar.gz "${URL}"
         elif command -v wget &> /dev/null; then
             wget -nv -O sccache-archive.tar.gz "${URL}"
         else
@@ -157,16 +164,35 @@ runs:
         echo "SCCACHE_DIR=$SCCACHE_DIR" >> $env:GITHUB_ENV
 
     - name: Restore sccache cache (Unix)
-      if: runner.os != 'Windows'
+      if: runner.os != 'Windows' && inputs.restore-only != 'true'
       uses: actions/cache@v5.0.3
       with:
         path: ~/.cache/sccache
         key: sccache-${{ inputs.cache-key-prefix }}-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}
         restore-keys: sccache-${{ inputs.cache-key-prefix }}-${{ runner.os }}-${{ runner.arch }}-
 
+    # RunsOn Windows runners store large snapshots in S3 to avoid GitHub eviction.
+    # Without a configured S3 bucket, GitHub-hosted runners keep GitHub caching.
     - name: Restore sccache cache (Windows)
-      if: runner.os == 'Windows'
-      uses: actions/cache@v5.0.3
+      if: runner.os == 'Windows' && inputs.restore-only != 'true'
+      uses: runs-on/cache@3c223729b4fda74ee12f4976048dd69b420fdd26 # v5
+      with:
+        path: ~\.cache\sccache
+        key: sccache-${{ inputs.cache-key-prefix }}-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}
+        restore-keys: sccache-${{ inputs.cache-key-prefix }}-${{ runner.os }}-${{ runner.arch }}-
+
+    # The restore action has no post-job save, so PRs can reuse the default branch cache.
+    - name: Restore sccache cache without saving (Unix)
+      if: runner.os != 'Windows' && inputs.restore-only == 'true'
+      uses: actions/cache/restore@v5.0.3
+      with:
+        path: ~/.cache/sccache
+        key: sccache-${{ inputs.cache-key-prefix }}-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}
+        restore-keys: sccache-${{ inputs.cache-key-prefix }}-${{ runner.os }}-${{ runner.arch }}-
+
+    - name: Restore sccache cache without saving (Windows)
+      if: runner.os == 'Windows' && inputs.restore-only == 'true'
+      uses: runs-on/cache/restore@3c223729b4fda74ee12f4976048dd69b420fdd26 # v5
       with:
         path: ~\.cache\sccache
         key: sccache-${{ inputs.cache-key-prefix }}-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}
