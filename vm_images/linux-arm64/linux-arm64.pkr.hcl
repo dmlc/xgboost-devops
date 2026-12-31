@@ -7,6 +7,21 @@ packer {
   }
 }
 
+variable "iam_instance_profile" {
+  type        = string
+  description = "EC2 instance profile with permission to pull from ECR."
+  validation {
+    condition     = length(trimspace(var.iam_instance_profile)) > 0
+    error_message = "An instance profile with ECR pull permissions is required."
+  }
+}
+
+variable "build_tags" {
+  description = "Tags identifying temporary Packer resources for CI cleanup"
+  type        = map(string)
+  default     = {}
+}
+
 variable "build_subnet_id" {
   description = "Subnet selected by build_ami.sh for availability zone failover"
   type        = string
@@ -47,8 +62,11 @@ source "amazon-ebs" "runs-on-linux-arm64" {
   ami_virtualization_type     = "hvm"
   associate_public_ip_address = true
   subnet_id                   = var.build_subnet_id
+  run_tags                    = var.build_tags
+  skip_ami_run_tags           = true
   communicator                = "ssh"
   instance_type               = "g5g.xlarge"
+  iam_instance_profile        = var.iam_instance_profile
   region                      = "${local.region}"
   ssh_timeout                 = "10m"
   ssh_username                = "ubuntu"

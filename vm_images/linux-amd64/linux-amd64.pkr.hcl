@@ -7,6 +7,21 @@ packer {
   }
 }
 
+variable "iam_instance_profile" {
+  type        = string
+  description = "EC2 instance profile with permission to pull from ECR."
+  validation {
+    condition     = length(trimspace(var.iam_instance_profile)) > 0
+    error_message = "An instance profile with ECR pull permissions is required."
+  }
+}
+
+variable "build_tags" {
+  description = "Tags identifying temporary Packer resources for CI cleanup"
+  type        = map(string)
+  default     = {}
+}
+
 variable "build_subnet_id" {
   description = "Subnet selected by build_ami.sh for availability zone failover"
   type        = string
@@ -47,22 +62,25 @@ source "amazon-ebs" "runs-on-linux-amd64" {
   ami_virtualization_type     = "hvm"
   associate_public_ip_address = true
   subnet_id                   = var.build_subnet_id
+  run_tags                    = var.build_tags
+  skip_ami_run_tags           = true
   communicator                = "ssh"
   instance_type               = "g4dn.xlarge"
+  iam_instance_profile        = var.iam_instance_profile
   region                      = "${local.region}"
   ssh_timeout                 = "10m"
   ssh_username                = "ubuntu"
   ssh_file_transfer_method    = "sftp"
   user_data_file              = "setup_ssh.sh"
   launch_block_device_mappings {
-    device_name = "/dev/sda1"
-    volume_size = "${local.volume_size}"
-    volume_type = "gp3"
+    device_name           = "/dev/sda1"
+    volume_size           = "${local.volume_size}"
+    volume_type           = "gp3"
     delete_on_termination = true
   }
-  aws_polling {   # Wait up to 1 hour until the AMI is ready
+  aws_polling { # Wait up to 1 hour until the AMI is ready
     delay_seconds = 15
-    max_attempts = 240
+    max_attempts  = 240
   }
   snapshot_tags = {
     Name      = "${local.image_name}"
@@ -90,5 +108,12 @@ build {
   provisioner "shell" {
     pause_before = "1m0s"
     script       = "bootstrap.sh"
+  }
+
+  provisioner "shell" {
+    script = "preload_gpu_image.sh"
+    environment_vars = [
+      "AWS_DEFAULT_REGION=${local.region}",
+    ]
   }
 }
