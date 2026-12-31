@@ -41,7 +41,7 @@ locals {
   image_name      = "RunsOn worker with Ubuntu 24.04 AMD64 + CUDA driver 580"
   region          = "us-west-2"
   timestamp       = regex_replace(timestamp(), "[- TZ:]", "")
-  volume_size     = 40
+  volume_size     = 100
 }
 
 data "amazon-ami" "aws-ubuntu-amd64" {
