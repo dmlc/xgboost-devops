@@ -24,6 +24,7 @@ sudo docker image save --output "$cache_dir/xgb-ci.gpu.tar" "$image"
 sudo docker image inspect --format '{{.Id}}' "$image" |
   sudo tee "$cache_dir/xgb-ci.gpu.id"
 sudo chmod 0644 "$cache_dir/xgb-ci.gpu.tar" "$cache_dir/xgb-ci.gpu.id"
+sudo ls -l $cache_dir
 sudo install -m 0755 /tmp/restore_gpu_image.sh /usr/local/sbin/restore-xgb-ci-gpu-image
 
 # Keep only the archive instead of baking a second copy in Docker's image store.
