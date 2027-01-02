@@ -18,6 +18,26 @@ echo \
   sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
 sudo apt-get update
 sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+# RunsOn mounts fresh NVMe storage over /var/lib/docker and /var/lib/containerd.
+# Keep both stores on the root EBS volume so runners can use the AMI's cached images.
+# Configure these before pulling any images, including the NVIDIA smoke test below.
+sudo systemctl stop docker.service docker.socket containerd.service
+sudo mkdir -p /etc/docker
+sudo python3 - <<'PY'
+import json
+from pathlib import Path
+
+config_path = Path('/etc/docker/daemon.json')
+config = json.loads(config_path.read_text()) if config_path.exists() else {}
+config['data-root'] = '/var/lib/xgboost-docker'
+config_path.write_text(json.dumps(config, indent=2) + '\n')
+PY
+containerd_config=$(mktemp)
+sudo containerd config dump |
+  sed 's#^root = .*#root = "/var/lib/xgboost-containerd"#' > "$containerd_config"
+sudo install -m 0644 "$containerd_config" /etc/containerd/config.toml
+rm "$containerd_config"
+sudo systemctl start containerd.service
 # Allow users to use Docker without sudo
 sudo usermod -aG docker ubuntu
 
