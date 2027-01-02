@@ -1,6 +1,5 @@
 #!/bin/bash
 # Bake an image archive into the AMI so runners can restore layers without ECR downloads.
-# RunsOn replaces the default Docker stores with fresh storage on NVMe runners.
 set -euo pipefail
 
 registry=492475357299.dkr.ecr.us-west-2.amazonaws.com
@@ -29,6 +28,5 @@ sudo install -m 0755 /tmp/restore_gpu_image.sh /usr/local/sbin/restore-xgb-ci-gp
 
 # Keep only the archive instead of baking a second copy in Docker's image store.
 sudo docker image rm "$image"
-# Stop writes before Packer snapshots the disk.
 sudo systemctl stop docker.service docker.socket containerd.service
 sync
