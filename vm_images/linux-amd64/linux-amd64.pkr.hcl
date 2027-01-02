@@ -110,6 +110,11 @@ build {
     script       = "bootstrap.sh"
   }
 
+  provisioner "file" {
+    source      = "restore_gpu_image.sh"
+    destination = "/tmp/restore_gpu_image.sh"
+  }
+
   provisioner "shell" {
     script = "preload_gpu_image.sh"
     environment_vars = [
